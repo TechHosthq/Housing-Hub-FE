@@ -18,7 +18,7 @@ export default function LearnMoreCTA() {
                     Ready to List Your Property?
                 </h2>
                 <p className="text-white/90 text-lg md:text-xl mb-10 font-medium">
-                    Join Housing Hub and connect with verified renters and buyers across Nigeria.
+                    Join Housing Hub and let only verified tenants take your property.
                 </p>
                 <button
                     onClick={handleGetStarted}

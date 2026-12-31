@@ -18,12 +18,13 @@ export default function AccountSidebar() {
     const { data: paymentsResponse } = useMyPayments();
     const hasPayments = (paymentsResponse?.data?.length ?? 0) > 0;
 
-    // /verification is business and property-title verification: a renter has no
-    // business to verify and no listing to attach a title to, so the section is
-    // empty for them. Their identity check lives under Profile.
+    // Shown to everyone now. It used to be owner-only, on the grounds that a renter
+    // has no business to verify and no listing to attach a title to — true, but it
+    // also carries the affordability check, which only renters do. Leaving it hidden
+    // meant the one page a renter needed was the one page they could not reach.
     const menuItems = [
         { label: "Profile Info", icon: User, href: "/profile" },
-        ...(isOwner ? [{ label: "Verification", icon: ShieldCheck, href: "/verification" }] : []),
+        { label: "Verification", icon: ShieldCheck, href: "/verification" },
         ...(isOwner || hasPayments ? [{ label: "Payments", icon: Receipt, href: "/payments" }] : []),
         // Owners only: a renter has no property to be paid for. Always shown to
         // them rather than gated on having set one — an owner who has not is

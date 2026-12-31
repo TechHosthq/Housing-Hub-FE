@@ -6,6 +6,8 @@
  * own band from 10 so a stage can be added later without renumbering.
  */
 
+import { AffordabilityBand } from "./verification";
+
 import { ApiResponse } from './auth';
 import { PropertyLeaseType } from './property';
 
@@ -72,6 +74,15 @@ export interface TenancyCandidate {
     inspectionId: string;
     inspectedOn: string;
     isIdentityVerified: boolean;
+
+    /**
+     * How comfortably this candidate's verified income covers this rent.
+     *
+     * A verdict, never the income and never the documents behind it. Unverified
+     * means nobody has checked — it is not a failing grade, and must not be
+     * rendered as one.
+     */
+    affordability: AffordabilityBand;
 }
 
 export type TenancyResponse = ApiResponse<Tenancy>;

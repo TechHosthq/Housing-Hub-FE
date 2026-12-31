@@ -10,6 +10,7 @@ export enum VerificationSubjectType {
     Business = 1,
     Property = 2,
     Identity = 3,
+    Financial = 4,
 }
 
 export enum VerificationDocumentType {
@@ -35,6 +36,27 @@ export enum VerificationDocumentType {
     CertificateOfCompletion = 42,
     // Identity
     GovernmentIssuedId = 60,
+    // Financial
+    Payslip = 80,
+    BankStatement = 81,
+    LetterOfEmployment = 82,
+    BusinessAccountStatement = 83,
+    GuarantorLetter = 84,
+}
+
+/**
+ * How comfortably a candidate's verified income covers a given rent.
+ *
+ * Mirrors HousingHub.Model.Enums.AffordabilityBand. The owner is given the band
+ * and never the income or the documents behind it — the band answers the only
+ * question they have, and the rest invites judgements they are not qualified to
+ * make.
+ */
+export enum AffordabilityBand {
+    Unverified = 0,
+    Comfortable = 1,
+    Adequate = 2,
+    Stretched = 3,
 }
 
 export enum DocumentReviewStatus {
@@ -112,6 +134,7 @@ export const SUBJECT_TYPE_LABELS: Record<number, string> = {
     [VerificationSubjectType.Business]: "Business",
     [VerificationSubjectType.Property]: "Property title",
     [VerificationSubjectType.Identity]: "Identity",
+    [VerificationSubjectType.Financial]: "Affordability",
 };
 
 export interface VerificationCase {
