@@ -11,6 +11,8 @@ import AccountSidebar from "@/components/profile/AccountSidebar";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useVerification } from "@/hooks/useVerification";
 import { VerificationTier } from "@/types/verification";
+import { useCustomer } from "@/hooks/useCustomer";
+import { useUserRole } from "@/context/UserRoleContext";
 import { useProperty } from "@/hooks/useProperty";
 import { isBusinessAccount } from "@/lib/verificationCatalogue";
 import { useToastStore } from "@/store/useToastStore";
@@ -29,6 +31,12 @@ export default function VerificationHubPage() {
 
     const { useMyCases, startCase, isStartingCase } = useVerification();
     const { data: casesResponse, isLoading } = useMyCases();
+
+    const { isOwner } = useUserRole();
+
+    const { useGetCustomer } = useCustomer();
+    const { data: customerResponse } = useGetCustomer(user?.id ?? null);
+    const customer = customerResponse?.data;
 
     const { useMyProperties } = useProperty();
     const { data: propertiesResponse } = useMyProperties();
@@ -59,20 +67,15 @@ export default function VerificationHubPage() {
         (c) => c.subjectType === VerificationSubjectType.Business && isCaseOpen(c),
     );
 
-    const openIdentityCase = cases.find(
-        (c) => c.subjectType === VerificationSubjectType.Identity && isCaseOpen(c),
-    );
     const openFinancialCase = cases.find(
         (c) => c.subjectType === VerificationSubjectType.Financial && isCaseOpen(c),
     );
 
-    // Read off the case rather than the session, because the session token predates
-    // the approval — somebody who verified this morning would otherwise be told to
-    // start again until they next signed in.
-    const isIdentityVerified = cases.some(
-        (c) => c.subjectType === VerificationSubjectType.Identity
-            && c.status === VerificationCaseStatus.Approved,
-    );
+    // The customer record, not the session token: the token predates the approval,
+    // so somebody verified this morning would be told to start again until they
+    // next signed in.
+    const isIdentityVerified = customer?.isKycVerified === true;
+    const hasSubmittedIdentity = customer?.kycSubmittedAt != null;
 
     const begin = async (subjectType: VerificationSubjectType, subjectId?: string) => {
         try {
@@ -107,9 +110,11 @@ export default function VerificationHubPage() {
 
                         <div className="grid gap-4 sm:grid-cols-2 mb-10">
                             {/*
-                              * Identity first, and for everybody. An owner needs it to
-                              * publish or be paid; a renter needs it before an owner can
-                              * choose them. It used to be offered to neither.
+                              * Identity. The upload itself lives on Profile and has
+                              * done since before the case pipeline existed — this card
+                              * reports where it stands and sends them there. A second
+                              * door to the same room would be two queues for one check
+                              * and two ways for it to half-happen.
                               */}
                             <div className="rounded-[20px] border border-[#F2F2F2] dark:border-gray-800 p-6">
                                 <UserCheck className="text-[#0095FF] mb-3" size={22} />
@@ -117,8 +122,9 @@ export default function VerificationHubPage() {
                                     Confirm your identity
                                 </h2>
                                 <p className="text-[12px] leading-relaxed text-gray-400 dark:text-gray-500 mb-4">
-                                    One government-issued ID. You only do this once, and
-                                    it covers every property you rent or list afterwards.
+                                    One government-issued ID. You only do this once, and it
+                                    covers every property you rent or list afterwards. An
+                                    owner cannot choose you until it is done.
                                 </p>
 
                                 {isIdentityVerified ? (
@@ -126,24 +132,13 @@ export default function VerificationHubPage() {
                                         <ShieldCheck size={14} />
                                         Verified
                                     </span>
-                                ) : openIdentityCase ? (
+                                ) : (
                                     <Link
-                                        href={`/verification/${openIdentityCase.id}`}
+                                        href="/profile"
                                         className="inline-block rounded-full bg-[#0B2545] px-5 py-2.5 text-[12px] font-bold text-white hover:bg-[#071A33]"
                                     >
-                                        {openIdentityCase.status === VerificationCaseStatus.Draft
-                                            ? "Continue"
-                                            : "View progress"}
+                                        {hasSubmittedIdentity ? "View progress" : "Start"}
                                     </Link>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={() => begin(VerificationSubjectType.Identity)}
-                                        disabled={isStartingCase}
-                                        className="rounded-full bg-[#0B2545] px-5 py-2.5 text-[12px] font-bold text-white hover:bg-[#071A33] disabled:opacity-60"
-                                    >
-                                        {isStartingCase ? "Starting…" : "Start"}
-                                    </button>
                                 )}
                             </div>
 
@@ -217,6 +212,12 @@ export default function VerificationHubPage() {
                                 </div>
                             )}
 
+                            {/*
+                                Owners and agents only. A renter has no listing to
+                                attach a title to, and an empty picker reads as a
+                                broken feature rather than one that does not apply.
+                            */}
+                            {isOwner && (
                             <div className="rounded-[20px] border border-[#F2F2F2] dark:border-gray-800 p-8 md:p-10">
                                 <Home className="text-[#0095FF] mb-4" size={30} />
                                 <h2 className="text-[19px] font-black text-[#1A1A1A] dark:text-gray-100 mb-2">
@@ -258,6 +259,7 @@ export default function VerificationHubPage() {
                                     </div>
                                 )}
                             </div>
+                            )}
                         </div>
 
                         {/* ── Existing requests ───────────────────────── */}
