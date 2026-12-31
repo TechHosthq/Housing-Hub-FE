@@ -4,13 +4,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Building2, Clock, FileText, Home, Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { Building2, Clock, FileText, Home, Loader2, ShieldCheck, UserCheck, Wallet, XCircle } from "lucide-react";
 import DashboardNavbar from "@/components/layout/DashboardNavbar";
 import Footer from "@/components/layout/Footer";
 import AccountSidebar from "@/components/profile/AccountSidebar";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useVerification } from "@/hooks/useVerification";
 import { VerificationTier } from "@/types/verification";
+import { useCustomer } from "@/hooks/useCustomer";
+import { useUserRole } from "@/context/UserRoleContext";
 import { useProperty } from "@/hooks/useProperty";
 import { isBusinessAccount } from "@/lib/verificationCatalogue";
 import { useToastStore } from "@/store/useToastStore";
@@ -29,6 +31,12 @@ export default function VerificationHubPage() {
 
     const { useMyCases, startCase, isStartingCase } = useVerification();
     const { data: casesResponse, isLoading } = useMyCases();
+
+    const { isOwner } = useUserRole();
+
+    const { useGetCustomer } = useCustomer();
+    const { data: customerResponse } = useGetCustomer(user?.id ?? null);
+    const customer = customerResponse?.data;
 
     const { useMyProperties } = useProperty();
     const { data: propertiesResponse } = useMyProperties();
@@ -58,6 +66,16 @@ export default function VerificationHubPage() {
     const openBusinessCase = cases.find(
         (c) => c.subjectType === VerificationSubjectType.Business && isCaseOpen(c),
     );
+
+    const openFinancialCase = cases.find(
+        (c) => c.subjectType === VerificationSubjectType.Financial && isCaseOpen(c),
+    );
+
+    // The customer record, not the session token: the token predates the approval,
+    // so somebody verified this morning would be told to start again until they
+    // next signed in.
+    const isIdentityVerified = customer?.isKycVerified === true;
+    const hasSubmittedIdentity = customer?.kycSubmittedAt != null;
 
     const begin = async (subjectType: VerificationSubjectType, subjectId?: string) => {
         try {
@@ -91,6 +109,76 @@ export default function VerificationHubPage() {
                         {/* ── Start something new ─────────────────────── */}
 
                         <div className="grid gap-4 sm:grid-cols-2 mb-10">
+                            {/*
+                              * Identity. The upload itself lives on Profile and has
+                              * done since before the case pipeline existed — this card
+                              * reports where it stands and sends them there. A second
+                              * door to the same room would be two queues for one check
+                              * and two ways for it to half-happen.
+                              */}
+                            <div className="rounded-[20px] border border-[#F2F2F2] dark:border-gray-800 p-6">
+                                <UserCheck className="text-[#0095FF] mb-3" size={22} />
+                                <h2 className="text-[15px] font-black text-[#1A1A1A] dark:text-gray-100 mb-1">
+                                    Confirm your identity
+                                </h2>
+                                <p className="text-[12px] leading-relaxed text-gray-400 dark:text-gray-500 mb-4">
+                                    One government-issued ID. You only do this once, and it
+                                    covers every property you rent or list afterwards. An
+                                    owner cannot choose you until it is done.
+                                </p>
+
+                                {isIdentityVerified ? (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2 text-[12px] font-bold text-emerald-700 dark:text-emerald-400">
+                                        <ShieldCheck size={14} />
+                                        Verified
+                                    </span>
+                                ) : (
+                                    <Link
+                                        href="/profile"
+                                        className="inline-block rounded-full bg-[#0B2545] px-5 py-2.5 text-[12px] font-bold text-white hover:bg-[#071A33]"
+                                    >
+                                        {hasSubmittedIdentity ? "View progress" : "Start"}
+                                    </Link>
+                                )}
+                            </div>
+
+                            {/*
+                              * Affordability. Says plainly that the owner gets a verdict
+                              * and not the papers, because the honest version of that
+                              * sentence is what makes somebody willing to upload them.
+                              */}
+                            <div className="rounded-[20px] border border-[#F2F2F2] dark:border-gray-800 p-6">
+                                <Wallet className="text-[#0095FF] mb-3" size={22} />
+                                <h2 className="text-[15px] font-black text-[#1A1A1A] dark:text-gray-100 mb-1">
+                                    Show you can cover the rent
+                                </h2>
+                                <p className="text-[12px] leading-relaxed text-gray-400 dark:text-gray-500 mb-4">
+                                    A bank statement, a payslip, or a guarantor&apos;s letter —
+                                    any one will do. Owners are told whether the rent fits
+                                    your income. They never see the figure or the documents.
+                                </p>
+
+                                {openFinancialCase ? (
+                                    <Link
+                                        href={`/verification/${openFinancialCase.id}`}
+                                        className="inline-block rounded-full bg-[#0B2545] px-5 py-2.5 text-[12px] font-bold text-white hover:bg-[#071A33]"
+                                    >
+                                        {openFinancialCase.status === VerificationCaseStatus.Draft
+                                            ? "Continue"
+                                            : "View progress"}
+                                    </Link>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => begin(VerificationSubjectType.Financial)}
+                                        disabled={isStartingCase}
+                                        className="rounded-full bg-[#0B2545] px-5 py-2.5 text-[12px] font-bold text-white hover:bg-[#071A33] disabled:opacity-60"
+                                    >
+                                        {isStartingCase ? "Starting…" : "Start"}
+                                    </button>
+                                )}
+                            </div>
+
                             {canVerifyBusiness && (
                                 <div className="rounded-[20px] border border-[#F2F2F2] dark:border-gray-800 p-6">
                                     <Building2 className="text-[#0095FF] mb-3" size={22} />
@@ -124,6 +212,12 @@ export default function VerificationHubPage() {
                                 </div>
                             )}
 
+                            {/*
+                                Owners and agents only. A renter has no listing to
+                                attach a title to, and an empty picker reads as a
+                                broken feature rather than one that does not apply.
+                            */}
+                            {isOwner && (
                             <div className="rounded-[20px] border border-[#F2F2F2] dark:border-gray-800 p-8 md:p-10">
                                 <Home className="text-[#0095FF] mb-4" size={30} />
                                 <h2 className="text-[19px] font-black text-[#1A1A1A] dark:text-gray-100 mb-2">
@@ -165,6 +259,7 @@ export default function VerificationHubPage() {
                                     </div>
                                 )}
                             </div>
+                            )}
                         </div>
 
                         {/* ── Existing requests ───────────────────────── */}

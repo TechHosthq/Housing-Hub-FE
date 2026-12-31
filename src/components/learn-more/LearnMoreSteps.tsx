@@ -5,8 +5,8 @@ export default function LearnMoreSteps() {
             description: "Add photos, details, and pricing in minutes. Save your listing as a draft or publish it right away."
         },
         {
-            title: "Get Verified Inspection Requests",
-            description: "Verified renters and buyers browse your listing and request inspections at times that work for you."
+            title: "Get Inspection Requests",
+            description: "Renters and buyers browse your listing and request inspections at times that work for you."
         },
         {
             title: "Manage Everything in One Place",
