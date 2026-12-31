@@ -4,8 +4,8 @@ export default function LearnMoreBenefits() {
     const benefits = [
         {
             icon: <img src="/verified.svg" alt="Verified" />,
-            title: "Verified Renters & Buyers",
-            description: "Every prospective renter and buyer completes KYC verification before they can request an inspection."
+            title: "Verified Before You Commit",
+            description: "Anyone can request an inspection, but nobody can take your property without confirming their identity first \u2014 and you see how comfortably their verified income covers your rent before you choose."
         },
         {
             icon: <img src="/manage.svg" alt="Manage" />,

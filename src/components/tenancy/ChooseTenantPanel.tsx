@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import Link from "next/link";
-import { CircleAlert, FileSignature, Loader2, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { CircleAlert, FileSignature, Loader2, ShieldCheck, UserCheck, Users, Wallet } from "lucide-react";
+import { AffordabilityBand } from "@/types/verification";
 import { useTenancy } from "@/hooks/useTenancy";
 import { useToastStore } from "@/store/useToastStore";
 import {
@@ -27,6 +28,46 @@ interface ChooseTenantPanelProps {
  * lookup: there is no endpoint for "the tenancy on this property" and there should
  * not be, because the answer is only any of your business if you are a party to it.
  */
+/**
+ * How a candidate's affordability band is put to an owner.
+ *
+ * Three rules this wording has to hold to. It never shows the income or the
+ * documents — the owner gets the verdict and nothing else. "Not checked" is stated
+ * neutrally rather than in warning colours, because the candidate may simply not
+ * have been asked yet and an owner reading amber will take it as a red flag.
+ * And Stretched is phrased as information rather than advice: the owner decides,
+ * and a guarantor or family support is ordinary here and appears in no ratio.
+ */
+function AffordabilityNote({ band }: { band: AffordabilityBand }) {
+    if (band === AffordabilityBand.Unverified) {
+        return (
+            <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-gray-400 dark:text-gray-500">
+                <Wallet size={13} />
+                Affordability not checked
+            </span>
+        );
+    }
+
+    const tone =
+        band === AffordabilityBand.Stretched
+            ? "text-gray-500 dark:text-gray-400"
+            : "text-emerald-700 dark:text-emerald-400";
+
+    const label =
+        band === AffordabilityBand.Comfortable
+            ? "Rent sits comfortably within their verified income"
+            : band === AffordabilityBand.Adequate
+              ? "Rent fits their verified income"
+              : "Rent is a stretch on their verified income";
+
+    return (
+        <span className={`mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold ${tone}`}>
+            <Wallet size={13} />
+            {label}
+        </span>
+    );
+}
+
 export default function ChooseTenantPanel({ propertyId }: ChooseTenantPanelProps) {
     const { showSuccess, showError } = useToastStore();
     const {
@@ -240,6 +281,8 @@ export default function ChooseTenantPanel({ propertyId }: ChooseTenantPanelProps
                                     Identity not yet verified
                                 </span>
                             )}
+
+                            <AffordabilityNote band={candidate.affordability} />
                         </div>
 
                         <button

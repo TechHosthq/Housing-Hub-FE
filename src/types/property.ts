@@ -84,6 +84,13 @@ export interface PropertyDetail {
     bedrooms: number | null;
     /** Bathroom count, or null when the lister did not state one. Same rule as bedrooms. */
     bathrooms: number | null;
+    /**
+     * The most of a candidate's income this owner will let the rent take.
+     *
+     * Null means the platform default. Only ever used to grade candidates for this
+     * owner's own eyes — it filters nothing and rejects nobody.
+     */
+    maxRentToIncomePercent: number | null;
     contactPersonName: string | null;
     contactPersonEmail: string | null;
     contactPersonPhoneNumber: string | null;
@@ -151,6 +158,8 @@ export interface CreatePropertyRequest {
     /** Omit rather than sending 0 when the owner did not state a count. */
     bedrooms?: number | null;
     bathrooms?: number | null;
+    /** The owner's affordability threshold, or null for the platform default. */
+    maxRentToIncomePercent?: number | null;
     files: File[];
     /** true = publish immediately, false = save as draft. Defaults to publish. */
     publish?: boolean;
@@ -184,6 +193,10 @@ export interface UpdatePropertyRequest {
     /** Null means "not supplied by this edit" — the stored count is left alone. */
     bedrooms?: number | null;
     bathrooms?: number | null;
+    /**
+     * The owner's affordability threshold. Null means "not supplied by this edit".
+     */
+    maxRentToIncomePercent?: number | null;
     propertyAddress: {
         place: string | null;
         city: string | null;

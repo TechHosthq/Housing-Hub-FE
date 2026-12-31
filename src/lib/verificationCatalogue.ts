@@ -140,6 +140,65 @@ const TITLE_DOCUMENTS: DocumentPrompt[] = [
     },
 ];
 
+const IDENTITY_DOCUMENTS: DocumentPrompt[] = [
+    {
+        type: DocType.GovernmentIssuedId,
+        label: 'Government-issued ID',
+        help:
+            'NIN slip, international passport, driver\u2019s licence or voter\u2019s card. '
+            + 'The name on it has to match the name on your account.',
+        required: true,
+        asksExpiry: true,
+    },
+];
+
+/**
+ * Five routes to one question: can this person cover the rent.
+ *
+ * None is required on its own and any one is enough. A large share of Nigerian
+ * renters are self-employed, paid in cash or banked thinly, and insisting on a
+ * payslip would turn a trader with strong takings into a rejection. That is the
+ * exclusion this product exists to undo, not to automate.
+ */
+const FINANCIAL_DOCUMENTS: DocumentPrompt[] = [
+    {
+        type: DocType.BankStatement,
+        label: 'Bank statement',
+        help:
+            'Three to six months, from any bank you use. The most useful single '
+            + 'document if your income varies month to month.',
+        required: false,
+    },
+    {
+        type: DocType.Payslip,
+        label: 'Payslip',
+        help: 'Your most recent one, or the last three if your pay changes.',
+        required: false,
+    },
+    {
+        type: DocType.LetterOfEmployment,
+        label: 'Letter of employment',
+        help: 'On your employer\u2019s letterhead, stating your role and what you earn.',
+        required: false,
+    },
+    {
+        type: DocType.BusinessAccountStatement,
+        label: 'Business account statement',
+        help:
+            'If you trade or run your own business. Statements from the account the '
+            + 'business actually uses, even where it is in your own name.',
+        required: false,
+    },
+    {
+        type: DocType.GuarantorLetter,
+        label: 'Guarantor\u2019s letter',
+        help:
+            'Someone undertaking to cover the rent if you cannot, with their own '
+            + 'proof of income attached. As good as any of the above \u2014 not a fallback.',
+        required: false,
+    },
+];
+
 /**
  * The document list for a given case.
  *
@@ -151,6 +210,8 @@ export function promptsFor(
     customerType?: CustomerType,
 ): DocumentPrompt[] {
     if (subjectType === VerificationSubjectType.Property) return TITLE_DOCUMENTS;
+    if (subjectType === VerificationSubjectType.Identity) return IDENTITY_DOCUMENTS;
+    if (subjectType === VerificationSubjectType.Financial) return FINANCIAL_DOCUMENTS;
 
     const base = [CAC_CERTIFICATE, ...BUSINESS_SUPPORTING];
 

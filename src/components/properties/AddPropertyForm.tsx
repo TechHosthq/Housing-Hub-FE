@@ -113,6 +113,10 @@ export default function AddPropertyForm({ editPropertyId }: AddPropertyFormProps
     const [bedrooms, setBedrooms] = useState("");
     const [bathrooms, setBathrooms] = useState("");
 
+    // Blank means "use the platform default", which is what every listing made
+    // before this field existed does. Stored as a string so an owner can clear it.
+    const [maxRentToIncome, setMaxRentToIncome] = useState("");
+
     // Success Modal State
     const [isPublishedModalOpen, setIsPublishedModalOpen] = useState(false);
     const [duplicateWarning, setDuplicateWarning] = useState<{ title: string; address: string } | null>(null);
@@ -170,6 +174,9 @@ export default function AddPropertyForm({ editPropertyId }: AddPropertyFormProps
         setPrice(String(p.price));
         setBedrooms(p.bedrooms != null ? String(p.bedrooms) : "");
         setBathrooms(p.bathrooms != null ? String(p.bathrooms) : "");
+        setMaxRentToIncome(
+            p.maxRentToIncomePercent != null ? String(p.maxRentToIncomePercent) : "",
+        );
         const [first, ...rest] = (p.contactPersonName || "").split(" ");
         setFirstName(first || "");
         setLastName(rest.join(" "));
@@ -219,6 +226,20 @@ export default function AddPropertyForm({ editPropertyId }: AddPropertyFormProps
         if (trimmed === "") return null;
         const parsed = Number(trimmed);
         return Number.isInteger(parsed) && parsed >= 0 && parsed <= 50 ? parsed : null;
+    };
+
+    /**
+     * The owner's affordability threshold, or null to use the platform default.
+     *
+     * Anything outside the range the server accepts is sent as null rather than
+     * clamped here: the server clamps, and silently sending a different number than
+     * the owner typed would be worse than falling back to the default.
+     */
+    const thresholdForSubmit = (): number | null => {
+        const trimmed = maxRentToIncome.trim();
+        if (trimmed === "") return null;
+        const parsed = Number(trimmed);
+        return Number.isInteger(parsed) && parsed >= 10 && parsed <= 60 ? parsed : null;
     };
 
     const roomCountInput = (
@@ -333,6 +354,7 @@ export default function AddPropertyForm({ editPropertyId }: AddPropertyFormProps
             postalCode: "100001",
             bedrooms: roomCountForSubmit(bedrooms),
             bathrooms: roomCountForSubmit(bathrooms),
+            maxRentToIncomePercent: thresholdForSubmit(),
             files: images,
             publish,
             confirmDuplicate
@@ -407,6 +429,7 @@ export default function AddPropertyForm({ editPropertyId }: AddPropertyFormProps
                 // accordingly in edit mode so a cleared box is not a silent no-op.
                 bedrooms: roomCountForSubmit(bedrooms),
                 bathrooms: roomCountForSubmit(bathrooms),
+            maxRentToIncomePercent: thresholdForSubmit(),
                 propertyAddress: {
                     place: address,
                     city,
@@ -477,6 +500,37 @@ export default function AddPropertyForm({ editPropertyId }: AddPropertyFormProps
                         </p>
                     </div>
                 )}
+
+                {/*
+                    Affects only what this owner is shown about their own candidates:
+                    we grade each one's verified income against this figure and show a
+                    band. It is never a filter and never rejects anybody — the owner
+                    still sees every candidate and still chooses.
+                */}
+                <div>
+                    <label className="block text-[13px] font-bold text-[#1A1A1A] dark:text-gray-200 mb-2">
+                        Rent as a share of a tenant&apos;s income
+                    </label>
+                    <div className="relative max-w-[180px]">
+                        <input
+                            type="number"
+                            min={10}
+                            max={60}
+                            value={maxRentToIncome}
+                            onChange={(e) => setMaxRentToIncome(e.target.value)}
+                            placeholder="40"
+                            className="w-full rounded-[14px] border border-[#F2F2F2] dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-3 pr-9 text-[14px] font-semibold text-[#1A1A1A] dark:text-gray-100 outline-none focus:border-[#0095FF]"
+                        />
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-gray-400">
+                            %
+                        </span>
+                    </div>
+                    <p className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 mt-3">
+                        Optional, between 10 and 60. We use it to tell you how comfortably
+                        each candidate&apos;s verified income covers this rent. Leave blank
+                        for 40%, and nobody is ever rejected by it.
+                    </p>
+                </div>
 
                 <div>
                     <label className="block text-[12px] font-black text-[#1A1A1A] dark:text-gray-100 uppercase tracking-wider mb-4">

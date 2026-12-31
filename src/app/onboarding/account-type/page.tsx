@@ -20,7 +20,7 @@ const OPTIONS = [
     {
         value: CustomerType.HouseOwner,
         title: "I own property to list",
-        description: "List your properties, manage inspection requests and reach verified renters.",
+        description: "List your properties, manage inspection requests and let only verified tenants take them.",
         icon: Home,
     },
     {
